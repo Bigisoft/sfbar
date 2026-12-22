@@ -14,6 +14,15 @@
                     onAllowedChanged: if (!allowed) peeked = false
                     ConfigurationValue { id: sfbarMode; key: "/desktop/sfbar/mode"; defaultValue: "peek" }
                     Timer { id: sfbarHide; interval: 3000; onTriggered: sfbar.peeked = false }
+                    // see-through panel like the notification banners, so the bar reads over light apps too
+                    Rectangle {
+                        width: parent.width
+                        height: sfbarStatus.height
+                        y: sfbarStatus.y
+                        opacity: sfbarStatus.opacity
+                        visible: sfbarStatus.visible
+                        color: Theme.rgba(Theme.overlayBackgroundColor, 0.8)
+                    }
                     SfBarStatus.StatusBar {
                         id: sfbarStatus
                         width: parent.width
