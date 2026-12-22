@@ -1,0 +1,11 @@
+[Unit]
+Description=Top bar: put the original home screen back if it does not start with the bar
+# only after a new patch (sfbar-apply), until the home screen has started with it once
+ConditionPathExists=/usr/share/sfbar/pending
+
+[Service]
+Type=simple
+ExecStart=/usr/sbin/sfbar-apply guard
+
+[Install]
+WantedBy=multi-user.target

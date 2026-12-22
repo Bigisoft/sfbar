@@ -9,6 +9,7 @@ Summary:    Top bar in apps: the clock, battery and signal inside any app
 License:    MIT
 URL:        https://github.com/Bigisoft/sfbar
 Requires:   lipstick-jolla-home-qt5
+Requires:   qt5-qtgraphicaleffects
 Requires:   jolla-settings
 Requires:   python3-base
 Requires:   glib2
@@ -25,6 +26,9 @@ phones.
 %install
 rm -rf %{buildroot}
 install -D -m 755 %{_sourcedir}/sfbar-apply.sh %{buildroot}/usr/sbin/sfbar-apply
+install -D -m 644 %{_sourcedir}/sfbar-guard.service %{buildroot}/usr/lib/systemd/system/sfbar-guard.service
+install -d %{buildroot}/usr/lib/systemd/system/multi-user.target.wants
+ln -s ../sfbar-guard.service %{buildroot}/usr/lib/systemd/system/multi-user.target.wants/sfbar-guard.service
 install -D -m 644 %{_sourcedir}/compositor-block.qml %{buildroot}/usr/share/sfbar/compositor-block.qml
 install -D -m 644 %{_sourcedir}/home-block.qml %{buildroot}/usr/share/sfbar/home-block.qml
 install -D -m 644 %{_sourcedir}/TopBarSettings.qml %{buildroot}/usr/share/sfbar/TopBarSettings.qml
@@ -50,12 +54,17 @@ if loginctl list-sessions 2>/dev/null | grep -q seat0; then
     systemctl-user start %{name}-update.timer >/dev/null 2>&1 || :
     systemctl-user start --no-block %{name}-update.service >/dev/null 2>&1 || :
 fi
+# the boot guard (sfbar-guard.service) is wanted by a link in the package
+systemctl daemon-reload >/dev/null 2>&1 || :
 # take out an older patch (other blocks) and apply the current one; the home
-# screen picks it up at its next start, it is never restarted from here
+# screen picks it up at its next start, it is never restarted from here. The
+# patch is on trial until then: the guard takes it out again at the next boot
+# if the home screen does not start with it
 /usr/sbin/sfbar-apply restore >/dev/null 2>&1 || :
 /usr/sbin/sfbar-apply >/dev/null 2>&1 || :
 
-# an OS update replaced the home screen files: patch the new ones
+# an OS update replaced the home screen files: patch the new ones, if the
+# patch fits them and the guard has not given up on them before
 %triggerin -- lipstick-jolla-home-qt5
 /usr/sbin/sfbar-apply >/dev/null 2>&1 || :
 
@@ -73,8 +82,10 @@ fi
 %postun
 if [ "$1" -eq 0 ]; then
     rm -f /usr/share/sfbar/compositor.qml.orig /usr/share/sfbar/HomeLayer.qml.orig
+    rm -f /usr/share/sfbar/pending /usr/share/sfbar/failed
     rmdir /usr/share/sfbar 2>/dev/null || :
 fi
+systemctl daemon-reload >/dev/null 2>&1 || :
 
 %files
 %dir /usr/libexec/%{name}
@@ -86,6 +97,8 @@ fi
 /usr/share/sfupdate/repos.d/%{name}
 %defattr(-,root,root,-)
 /usr/sbin/sfbar-apply
+/usr/lib/systemd/system/sfbar-guard.service
+/usr/lib/systemd/system/multi-user.target.wants/sfbar-guard.service
 %dir /usr/share/sfbar
 /usr/share/sfbar/compositor-block.qml
 /usr/share/sfbar/home-block.qml
