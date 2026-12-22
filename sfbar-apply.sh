@@ -186,6 +186,30 @@ guard() {
     systemctl-user reset-failed lipstick.service 2>/dev/null
     systemctl-user start --no-block lipstick.service 2>/dev/null
   fi
+  # session services that need the home screen (app launch boosters, the
+  # security and sign-in prompts, SIM prompts, ...) had their start cancelled
+  # while it failed, and systemd does not try them again: once it is up with
+  # the original files, start the ones that should run and do not
+  i=0
+  while [ $i -lt 60 ]; do
+    set -- $(home_state)
+    [ "$1" = active ] && break
+    i=$((i + 1)); sleep 5
+  done
+  if [ "$1" = active ]; then
+    # every app launch booster the session wants (the email app, browser and
+    # camera have their own), plus a fixed list of prompts seen missing after
+    # a home screen that failed at boot; starting everything that depends on
+    # the home screen would also start App Support or the first-start wizard
+    boosters=$(systemctl-user show -p Wants --value user-session.target booster-session.target 2>/dev/null |
+               tr ' ' '\n' | grep -E '^booster-.*\.service$')
+    for u in $boosters lipstick-security-ui.service jolla-signon-ui.service \
+             simkit-agent.service voicecall-ui-prestart.service maliit-server.service; do
+      [ -n "$(systemctl-user show -p FragmentPath --value "$u" 2>/dev/null)" ] || continue
+      [ "$(systemctl-user is-active "$u" 2>/dev/null)" = active ] && continue
+      systemctl-user start --no-block "$u" 2>/dev/null && echo "sfbar: started $u again"
+    done
+  fi
   return 0
 }
 

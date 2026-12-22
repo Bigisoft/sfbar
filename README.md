@@ -54,6 +54,7 @@ Technical: the user timer `sfbar-update.timer` (enabled for all users with `syst
 Commands below go in the **Terminal** app (turn on **Settings > Developer tools** first); `devel-su` asks for the developer password you set there. Removing the add-on (see Uninstall) always puts the phone back the way it was.
 
 - **Black screen after an update or a restart**: wait. If the home screen cannot start with the top bar, Sailfish tries twice and the top bar then puts the original home screen back by itself, usually within a minute. The top bar is simply missing until a newer version fits your system again.
+- **The home screen came back but some apps do not open** (Email, Camera, ...): restart the phone once. The top bar starts the usual helpers again after putting the original home screen back, but a restart is the sure way.
 - **The home screen still does not come back** (or you want the top bar gone right now): connect from a computer with SSH (Developer tools) or use the Terminal, run `devel-su sfbar-apply restore`, then restart the phone.
 - **The top bar was given up after an update and you want to try again**: `devel-su sfbar-apply retry`, then restart the phone.
 
