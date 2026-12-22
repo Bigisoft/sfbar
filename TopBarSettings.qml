@@ -1,6 +1,7 @@
 import QtQuick 2.6
 import Sailfish.Silica 1.0
 import Nemo.Configuration 1.0
+import Nemo.DBus 2.0
 
 Page {
     id: page
@@ -19,6 +20,16 @@ Page {
         "Apps use the whole screen, as normal on Sailfish OS."
     ]
     readonly property int current: Math.max(0, ids.indexOf(String(mode.value)))
+
+    // the user's own service manager restarts the home screen
+    DBusInterface {
+        id: systemd
+        bus: DBus.SessionBus
+        service: "org.freedesktop.systemd1"
+        path: "/org/freedesktop/systemd1"
+        iface: "org.freedesktop.systemd1.Manager"
+    }
+    RemorsePopup { id: remorse }
 
     SilicaFlickable {
         anchors.fill: parent
@@ -59,6 +70,27 @@ Page {
                 font.pixelSize: Theme.fontSizeExtraSmall
                 color: Theme.secondaryColor
                 text: "The bar never shows over the home screen, the lock screen, alarms, the camera, landscape apps or full-screen games. Notifications still appear on top. Changes apply at once."
+            }
+
+            SectionHeader { text: "After installing or updating" }
+
+            Label {
+                x: Theme.horizontalPageMargin
+                width: parent.width - 2 * x
+                wrapMode: Text.Wrap
+                font.pixelSize: Theme.fontSizeExtraSmall
+                color: Theme.secondaryColor
+                text: "The home screen loads the top bar when it starts. After installing or updating, restart the phone, or restart just the home screen here. This closes your open apps."
+            }
+
+            Item { width: 1; height: Theme.paddingMedium }
+
+            Button {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: "Restart home screen"
+                onClicked: remorse.execute("Restarting the home screen", function () {
+                    systemd.call("RestartUnit", ["lipstick.service", "replace"])
+                })
             }
         }
     }

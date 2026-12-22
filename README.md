@@ -20,27 +20,24 @@ The bar never shows over the home screen or lock screen (they have their own), a
 
 ## Install
 
-You need a Jolla phone with Sailfish OS 5.x and **Developer mode** turned on (Settings > Developer tools) with a root password set. Then, in the Terminal app:
+1. On your Jolla phone, allow apps from outside the Jolla Store: **Settings > Security > Untrusted software** and turn it on.
+2. Download the latest **sfbar-...noarch.rpm** from the [Releases page](https://github.com/Bigisoft/sfbar/releases/latest) on the phone.
+3. Tap the downloaded file and confirm **Install**.
+4. The home screen loads the top bar when it starts: restart the phone, or go to **Settings > Look and feel > Top bar in apps** and tap **Restart home screen** (this closes your open apps).
 
-```sh
-cd ~/Downloads
-curl -LO https://github.com/Bigisoft/sfbar/releases/latest/download/sfbar-aarch64.tar.gz
-tar xzf sfbar-aarch64.tar.gz && chmod 700 sfbar
-devel-su sh sfbar/install.sh "$PWD/sfbar"
-```
+**Updating:** download the newer RPM and tap it, then restart the home screen the same way.
 
-`devel-su` asks for your root password. **The home screen restarts at the end, which closes your open apps.**
-
-**After an OS update** the home screen files are replaced and the bar is gone. Run `devel-su sfbar-apply` and restart the home screen (or the phone) to bring it back.
-
+**OS updates** replace the home screen files; the package notices and patches the new ones by itself. Restart the phone once after the OS update (it asks you to anyway).
 ## How it works (technical)
 
+- The package (`rpm/sfbar.spec`, built by GitHub Actions in `.github/workflows/rpm.yml`) installs `/usr/sbin/sfbar-apply`, the QML blocks in `/usr/share/sfbar`, the Settings page and its `jolla-settings` entry. `%post` applies the patch, `%triggerin -- lipstick-jolla-home-qt5` re-applies it whenever an update replaces the home screen package, and `%preun` restores the originals on removal. The scriptlets never restart the home screen.
 - `sfbar-apply` patches `/usr/share/lipstick-jolla-home-qt5/compositor.qml`, the QML scene of the Wayland compositor (lipstick). It adds `import "statusarea" as SfBarStatus` and, inside the `indicatorApplicationForeground` item (above the application layer, rotating with the top window), the block in `compositor-block.qml`: the home screen's own `StatusBar`, shown when:
   - the application layer is exposed and the home screen is not visible,
   - the lock screen, alarm and camera layers are not exposed,
   - the top window has not disabled the edge gestures (`topmostWindowRequestsGesturesDisabled`), and
   - the top window is in portrait (`topmostWindowAngle % 180 == 0`).
 - The mode is the dconf key `/desktop/sfbar/mode` (`peek`, `always`, `off`), read live through `Nemo.Configuration`. In peek mode a `MouseArea` the height of `Theme.paddingMedium` along the top edge shows the bar for 3 seconds.
+- It also patches `layers/HomeLayer.qml` (block in `home-block.qml`): a panel behind the home screen's own top bar. Both panels are a band behind the icon row plus a tab around the clock (which sits lower, below the camera cutout), drawn as one layer and blurred with `FastBlur` so they fade softly, then made see-through as a whole. The originals are kept as `.orig` files in `/usr/share/sfbar`.
 - Notification banners are drawn in lipstick's separate `notificationLayer` above everything, so they still cover the bar.
 - The patch keeps the original file as `/usr/share/sfbar/compositor.qml.orig`. `sfbar-apply check` tells whether the patch is in place, `sfbar-apply restore` puts the original back. The patch refuses to apply if the anchor lines it needs are missing, so a changed home screen version is left alone instead of being broken.
 - The Settings page is a `jolla-settings` entry (`sfbar.json`) loading `TopBarSettings.qml`.
@@ -48,16 +45,7 @@ devel-su sh sfbar/install.sh "$PWD/sfbar"
 
 ## Uninstall
 
-As root (`devel-su`):
-
-```sh
-sfbar-apply restore
-rm -r /usr/share/sfbar /usr/local/sbin/sfbar-apply /usr/share/jolla-settings/entries/sfbar.json
-dconf reset /desktop/sfbar/mode   # as the normal user, without devel-su
-```
-
-Then restart the phone.
-
+In the Terminal: `devel-su pkcon remove sfbar`. The original home screen files are put back; restart the phone to load them.
 ## License
 
 MIT, see [LICENSE](LICENSE). Not affiliated with Jolla.
