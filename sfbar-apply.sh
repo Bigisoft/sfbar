@@ -34,7 +34,7 @@ patch_compositor() {
   grep -qxF 'import "windowwrappers"' "$C" && grep -qxF '                id: indicatorApplicationForeground' "$C" \
     || { echo "compositor: this home screen version is not supported"; return 1; }
   cp "$C" "$D/compositor.qml.orig"
-  T=$(mktemp); printf '%s\n' 'import "statusarea" as SfBarStatus' > "$T"
+  T=$(mktemp); printf '%s\n' 'import "statusarea" as SfBarStatus' 'import QtGraphicalEffects 1.0' > "$T"
   insert "$C" 'import "windowwrappers"' "$T" a; rm -f "$T"
   insert "$C" '                id: indicatorApplicationForeground' "$D/compositor-block.qml" a
   has "$C" "$MARK_C" || { cp "$D/compositor.qml.orig" "$C"; echo "compositor: patch failed"; return 1; }
@@ -44,6 +44,9 @@ patch_compositor() {
 patch_home() {
   has "$H" "$MARK_H" && return 0
   cp "$H" "$D/HomeLayer.qml.orig"
+  T=$(mktemp); printf '%s\n' 'import QtGraphicalEffects 1.0' > "$T"
+  if ! insert "$H" 'import "../statusarea"' "$T" a; then rm -f "$T"; echo "home: this home screen version is not supported"; return 1; fi
+  rm -f "$T"
   if ! insert "$H" '        StatusBar {' "$D/home-block.qml" b; then
     echo "home: this home screen version is not supported"; return 1
   fi

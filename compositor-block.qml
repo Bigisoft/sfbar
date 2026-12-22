@@ -15,18 +15,40 @@
                     ConfigurationValue { id: sfbarMode; key: "/desktop/sfbar/mode"; defaultValue: "peek" }
                     Timer { id: sfbarHide; interval: 3000; onTriggered: sfbar.peeked = false }
                     // see-through panel like the notification banners, so the bar reads over light apps too
-                    // taller than the bar (the clock reaches below its nominal height) and
-                    // fading out at the bottom, so there is no hard edge
-                    Rectangle {
-                        width: parent.width
-                        height: sfbarStatus.height + 2 * Theme.paddingLarge
+                    // sfbar panel: a band behind the icon row plus a tab around the clock (the clock
+                    // sits lower, below the camera cutout), blurred as one layer so the shape fades
+                    // softly into the background, then made see-through as a whole
+                    Item {
+                        id: sfbarPanel
+                        readonly property real rowH: sfbarStatus.height - sfbarStatus.baseY
+                        readonly property real cutout: Screen.hasCutouts ? Screen.topCutout.height : 0
+                        readonly property real clockBottom: sfbarStatus.baseY + (cutout + rowH) / 2 + sfbarPanelClock.height / 2
+                        width: sfbarStatus.width
+                        height: clockBottom + 6 * Theme.paddingLarge
                         y: sfbarStatus.y
-                        opacity: sfbarStatus.opacity
                         visible: sfbarStatus.visible
-                        gradient: Gradient {
-                            GradientStop { position: 0.0; color: Theme.rgba(Theme.overlayBackgroundColor, 0.55) }
-                            GradientStop { position: 0.6; color: Theme.rgba(Theme.overlayBackgroundColor, 0.45) }
-                            GradientStop { position: 1.0; color: Theme.rgba(Theme.overlayBackgroundColor, 0.0) }
+                        opacity: sfbarStatus.opacity * 0.6
+                        layer.enabled: true
+                        layer.effect: FastBlur { radius: 64; transparentBorder: false }
+                        TextMetrics {
+                            id: sfbarPanelClock
+                            font.pixelSize: Theme.fontSizeMedium
+                            font.family: Theme.fontFamilyHeading
+                            text: "00:00"
+                        }
+                        Rectangle {
+                            width: parent.width
+                            height: sfbarStatus.baseY + sfbarPanel.rowH
+                            color: Theme.overlayBackgroundColor
+                        }
+                        Rectangle {
+                            visible: sfbarPanel.cutout > 0
+                            radius: Theme.paddingLarge
+                            width: sfbarPanelClock.width + 3 * Theme.paddingLarge
+                            x: (parent.width - width) / 2
+                            y: -radius
+                            height: radius + sfbarPanel.clockBottom + Theme.paddingSmall
+                            color: Theme.overlayBackgroundColor
                         }
                     }
                     SfBarStatus.StatusBar {
