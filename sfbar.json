@@ -1,0 +1,14 @@
+{
+    "entries": [
+        {
+            "path": "system_settings/look_and_feel/sfbar",
+            "title": "Top bar in apps",
+            "type": "page",
+            "icon": "image://theme/icon-m-device",
+            "order": 315,
+            "params": {
+                "source": "/usr/share/sfbar/TopBarSettings.qml"
+            }
+        }
+    ]
+}
