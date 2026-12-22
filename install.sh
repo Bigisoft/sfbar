@@ -1,6 +1,6 @@
 #!/bin/sh
 # Run as root on the phone (devel-su). Argument: private staging directory
-# (default /tmp/sfbar) with sfbar-apply.sh, compositor-block.qml,
+# (default /tmp/sfbar) with sfbar-apply.sh, compositor-block.qml, home-block.qml,
 # TopBarSettings.qml and sfbar.json, owned by defaultuser or root and not
 # writable by group or others. Patches the home screen and restarts it, which
 # closes open apps.
@@ -13,13 +13,14 @@ if [ -L "$S" ] || [ ! -d "$S" ] || ! owner_ok "$S" || ! no_gw "$S"; then
 fi
 P=$(mktemp -d /root/sfbar.XXXXXX)
 trap 'rm -rf "$P"' EXIT
-for f in sfbar-apply.sh compositor-block.qml TopBarSettings.qml sfbar.json; do
+for f in sfbar-apply.sh compositor-block.qml home-block.qml TopBarSettings.qml sfbar.json; do
   cp -P "$S/$f" "$P/$f"
   if [ -L "$P/$f" ] || [ ! -f "$P/$f" ]; then echo "refusing $S/$f"; exit 1; fi
 done
 install -d -m 755 /usr/share/sfbar
 install -m 755 "$P/sfbar-apply.sh" /usr/local/sbin/sfbar-apply
 install -m 644 "$P/compositor-block.qml" /usr/share/sfbar/compositor-block.qml
+install -m 644 "$P/home-block.qml" /usr/share/sfbar/home-block.qml
 install -m 644 "$P/TopBarSettings.qml" /usr/share/sfbar/TopBarSettings.qml
 install -m 644 "$P/sfbar.json" /usr/share/jolla-settings/entries/sfbar.json
 # a changed block replaces an older patch
