@@ -49,6 +49,14 @@ Once a day the phone asks GitHub whether a newer version of this add-on is out. 
 
 Technical: the user timer `sfbar-update.timer` (enabled for all users with `systemctl --global enable`, runs 10 minutes after the session starts and then hourly) runs `/usr/libexec/sfbar/sfupdate-check`. Each add-on registers itself in `/usr/share/sfupdate/repos.d/sfbar` and ships its own copy of the script; the first run of a day checks every registered add-on in one go (`https://api.github.com/repos/<repo>/releases/latest`, no account or token, so only public repositories), the others find it done (state and lock in `~/.cache/sfupdate`). A newer version is kept in dconf `/apps/sfupdate/available/<package>` for the apps and announced once per version with a notification whose tap action opens the release page in the browser. On every run, and right after an install, notices for versions now installed are withdrawn.
 
+## Something went wrong?
+
+Commands below go in the **Terminal** app (turn on **Settings > Developer tools** first); `devel-su` asks for the developer password you set there. Removing the add-on (see Uninstall) always puts the phone back the way it was.
+
+- **Black screen after an update or a restart**: wait. If the home screen cannot start with the top bar, Sailfish tries twice and the top bar then puts the original home screen back by itself, usually within a minute. The top bar is simply missing until a newer version fits your system again.
+- **The home screen still does not come back** (or you want the top bar gone right now): connect from a computer with SSH (Developer tools) or use the Terminal, run `devel-su sfbar-apply restore`, then restart the phone.
+- **The top bar was given up after an update and you want to try again**: `devel-su sfbar-apply retry`, then restart the phone.
+
 ## Uninstall
 
 In the Terminal: `devel-su pkcon remove sfbar`. The original home screen files are put back; restart the phone to load them.
