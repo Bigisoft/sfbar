@@ -15,18 +15,24 @@
                     ConfigurationValue { id: sfbarMode; key: "/desktop/sfbar/mode"; defaultValue: "peek" }
                     Timer { id: sfbarHide; interval: 3000; onTriggered: sfbar.peeked = false }
                     // see-through panel like the notification banners, so the bar reads over light apps too
+                    // taller than the bar (the clock reaches below its nominal height) and
+                    // fading out at the bottom, so there is no hard edge
                     Rectangle {
                         width: parent.width
-                        height: sfbarStatus.height
+                        height: sfbarStatus.height + 2 * Theme.paddingLarge
                         y: sfbarStatus.y
                         opacity: sfbarStatus.opacity
                         visible: sfbarStatus.visible
-                        color: Theme.rgba(Theme.overlayBackgroundColor, 0.8)
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: Theme.rgba(Theme.overlayBackgroundColor, 0.55) }
+                            GradientStop { position: 0.6; color: Theme.rgba(Theme.overlayBackgroundColor, 0.45) }
+                            GradientStop { position: 1.0; color: Theme.rgba(Theme.overlayBackgroundColor, 0.0) }
+                        }
                     }
                     SfBarStatus.StatusBar {
                         id: sfbarStatus
                         width: parent.width
-                        backgroundVisible: true
+                        backgroundVisible: false   // the panel above replaces the faint shading
                         updatesEnabled: sfbar.shown
                         y: sfbar.shown ? 0 : -height
                         opacity: sfbar.shown ? 1 : 0
