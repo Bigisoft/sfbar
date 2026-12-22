@@ -19,7 +19,7 @@ jobs:
       - name: Collect files
         run: |
           mkdir -p src
-          cp sfbar-apply.sh compositor-block.qml home-block.qml TopBarSettings.qml sfbar.json src/
+          cp sfbar-apply.sh compositor-block.qml home-block.qml TopBarSettings.qml sfbar.json src/ && cp update/* src/
       - name: Build the RPM
         run: |
           if [ "${GITHUB_REF_TYPE}" = tag ]; then VER="${GITHUB_REF_NAME#v}"; else VER="0.0.0.$(date +%Y%m%d%H%M)"; fi

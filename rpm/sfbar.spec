@@ -10,6 +10,9 @@ License:    MIT
 URL:        https://github.com/Bigisoft/sfbar
 Requires:   lipstick-jolla-home-qt5
 Requires:   jolla-settings
+Requires:   python3-base
+Requires:   glib2
+Requires:   dconf
 
 %description
 Shows the Sailfish OS top bar (clock, battery, signal) over native and
@@ -26,6 +29,10 @@ install -D -m 644 %{_sourcedir}/compositor-block.qml %{buildroot}/usr/share/sfba
 install -D -m 644 %{_sourcedir}/home-block.qml %{buildroot}/usr/share/sfbar/home-block.qml
 install -D -m 644 %{_sourcedir}/TopBarSettings.qml %{buildroot}/usr/share/sfbar/TopBarSettings.qml
 install -D -m 644 %{_sourcedir}/sfbar.json %{buildroot}/usr/share/jolla-settings/entries/sfbar.json
+install -D -m 755 %{_sourcedir}/sfupdate-check %{buildroot}/usr/libexec/%{name}/sfupdate-check
+install -D -m 644 %{_sourcedir}/%{name}-update.service %{buildroot}/usr/lib/systemd/user/%{name}-update.service
+install -D -m 644 %{_sourcedir}/%{name}-update.timer %{buildroot}/usr/lib/systemd/user/%{name}-update.timer
+install -D -m 644 %{_sourcedir}/%{name}.repo %{buildroot}/usr/share/sfupdate/repos.d/%{name}
 
 %pre
 # first package install over an older script install: its copy of the script
@@ -35,6 +42,14 @@ if [ "$1" -eq 1 ]; then
 fi
 
 %post
+# daily update check: enabled for every user, started in the running session
+# (it also takes away an update notice right after the update is installed)
+systemctl --global enable %{name}-update.timer >/dev/null 2>&1 || :
+if loginctl list-sessions 2>/dev/null | grep -q seat0; then
+    systemctl-user daemon-reload >/dev/null 2>&1 || :
+    systemctl-user start %{name}-update.timer >/dev/null 2>&1 || :
+    systemctl-user start --no-block %{name}-update.service >/dev/null 2>&1 || :
+fi
 # take out an older patch (other blocks) and apply the current one; the home
 # screen picks it up at its next start, it is never restarted from here
 /usr/sbin/sfbar-apply restore >/dev/null 2>&1 || :
@@ -46,6 +61,12 @@ fi
 
 %preun
 if [ "$1" -eq 0 ]; then
+    if loginctl list-sessions 2>/dev/null | grep -q seat0; then
+        systemctl-user stop %{name}-update.timer %{name}-update.service >/dev/null 2>&1 || :
+    fi
+    systemctl --global disable %{name}-update.timer >/dev/null 2>&1 || :
+fi
+if [ "$1" -eq 0 ]; then
     /usr/sbin/sfbar-apply restore >/dev/null 2>&1 || :
 fi
 
@@ -56,6 +77,13 @@ if [ "$1" -eq 0 ]; then
 fi
 
 %files
+%dir /usr/libexec/%{name}
+/usr/libexec/%{name}/sfupdate-check
+/usr/lib/systemd/user/%{name}-update.service
+/usr/lib/systemd/user/%{name}-update.timer
+%dir /usr/share/sfupdate
+%dir /usr/share/sfupdate/repos.d
+/usr/share/sfupdate/repos.d/%{name}
 %defattr(-,root,root,-)
 /usr/sbin/sfbar-apply
 %dir /usr/share/sfbar
